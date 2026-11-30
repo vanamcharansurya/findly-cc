@@ -65,7 +65,7 @@ Connect lost items with their rightful owners.</p>
 
 <div class="cards">
 <div class="card"><h3>🔍 Find Items</h3><p>Browse belongings reported by students.</p></div>
-<div class="card"><h3>📢 Report</h3><p>Report lost or found items on campus.</p></div>
+<div class="card"><h3>📢 Report</h3><p>Report lost and found items on campus.</p></div>
 <div class="card"><h3>🤝 Reclaim</h3><p>Submit a claim to recover your belongings.</p></div>
 </div>
 
@@ -132,70 +132,102 @@ Connect lost items with their rightful owners.</p>
 const SUPABASE_URL="https://yziqmuewddyusygxtvrf.supabase.co";
 const SUPABASE_KEY="sb_publishable_z3kJ-STF4qKvK0N5ow3EIw_CtE12w7R";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 let currentUser=null,allItems=[];
 
 function showMessage(t){
  document.getElementById("message").textContent=t;
 }
-function showSection(id){
+
+async function showSection(id){
+ await checkUser();
  ["auth","report","dashboard"].forEach(x=>document.getElementById(x).classList.add("hidden"));
  if(id!=="browse")document.getElementById(id).classList.remove("hidden");
  document.getElementById(id==="browse"?"items":id).scrollIntoView({behavior:"smooth"});
- if(id==="dashboard")loadDashboard();
+ if(id==="dashboard")await loadDashboard();
 }
+
 async function checkUser(){
- const {data}=await db.auth.getUser();
- currentUser=data.user;
+ const {data,error}=await db.auth.getSession();
+ if(error){
+  currentUser=null;
+ }else{
+  currentUser=data.session?.user||null;
+ }
  updateButtons();
+ return currentUser;
 }
+
 function updateButtons(){
  document.getElementById("loginBtn").classList.toggle("hidden",!!currentUser);
  document.getElementById("logoutBtn").classList.toggle("hidden",!currentUser);
 }
+
 async function signup(){
  const email=document.getElementById("email").value;
  const password=document.getElementById("password").value;
  const name=document.getElementById("fullName").value;
+
  if(!name){showMessage("Enter your name.");return;}
+
  const {data,error}=await db.auth.signUp({email,password});
+
  if(error){showMessage(error.message);return;}
+
  if(data.user){
-  const {error:pe}=await db.from("profiles").insert({id:data.user.id,full_name:name,role:"user"});
-  if(pe && !pe.message.includes("duplicate"))showMessage(pe.message);
+  const {error:pe}=await db.from("profiles").insert({
+   id:data.user.id,full_name:name,role:"user"
+  });
+  if(pe && !pe.message.includes("duplicate"))
+   showMessage(pe.message);
  }
+
  showMessage("Sign up submitted. Check your email if verification is enabled.");
  await checkUser();
 }
+
 async function login(){
  const email=document.getElementById("email").value;
  const password=document.getElementById("password").value;
- const {error}=await db.auth.signInWithPassword({email,password});
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
  if(error){showMessage(error.message);return;}
- await checkUser();
+
+ currentUser=data.user;
+ updateButtons();
  showMessage("Logged in.");
- showSection("browse");
+ await showSection("browse");
 }
+
 async function logout(){
  await db.auth.signOut();
  currentUser=null;
  updateButtons();
  showMessage("Logged out.");
 }
+
 async function fetchItems(){
  const {data,error}=await db.from("items").select("*").order("created_at",{ascending:false});
  if(error){showMessage(error.message);return;}
  allItems=data||[];
  renderItems();
 }
+
 function renderItems(){
  const search=document.getElementById("search").value.toLowerCase();
  const filter=document.getElementById("filter").value;
+
  const list=allItems.filter(x=>
  (filter==="all"||x.item_type===filter)&&
- (x.title.toLowerCase().includes(search)||String(x.description||"").toLowerCase().includes(search)||String(x.location||"").toLowerCase().includes(search))
+ (x.title.toLowerCase().includes(search)||
+ String(x.description||"").toLowerCase().includes(search)||
+ String(x.location||"").toLowerCase().includes(search))
  );
+
  const box=document.getElementById("items");
  if(!list.length){box.innerHTML="<p>No items found.</p>";return;}
+
  box.innerHTML=list.map(x=>`
  <div class="item">
  <span class="tag ${x.item_type==="found"?"found":""}">${escapeHtml(x.item_type)}</span>
@@ -208,25 +240,38 @@ function renderItems(){
  ${currentUser&&x.user_id!==currentUser.id&&x.status==="active"?`<button onclick="claimItem('${x.id}')">Claim Item</button>`:""}
  </div>`).join("");
 }
+
 function escapeHtml(s){
  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+
 async function claimItem(id){
- if(!currentUser){showMessage("Log in first to claim an item.");showSection("auth");return;}
+ await checkUser();
+
+ if(!currentUser){
+  showMessage("Log in first to claim an item.");
+  await showSection("auth");
+  return;
+ }
+
  const message=prompt("Explain why this item belongs to you:");
  if(message===null)return;
- const {error}=await db.from("claims").insert({item_id:id,claimant_id:currentUser.id,message,status:"pending"});
+
+ const {error}=await db.from("claims").insert({
+  item_id:id,claimant_id:currentUser.id,message,status:"pending"
+ });
+
  showMessage(error?error.message:"Claim request submitted.");
 }
+
 document.getElementById("reportForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
- // FIX: Refresh the login session before checking it.
  await checkUser();
 
  if(!currentUser){
   showMessage("Log in first.");
-  showSection("auth");
+  await showSection("auth");
   return;
  }
 
@@ -241,26 +286,45 @@ document.getElementById("reportForm").addEventListener("submit",async e=>{
   image_url:document.getElementById("photo").value||null,
   status:"active"
  };
+
  const {error}=await db.from("items").insert(item);
+
  if(error){showMessage(error.message);return;}
+
  e.target.reset();
  showMessage("Item reported successfully.");
  await fetchItems();
- showSection("browse");
+ await showSection("browse");
 });
+
 async function loadDashboard(){
+ await checkUser();
  const box=document.getElementById("dashboardContent");
- if(!currentUser){box.innerHTML="Log in to view your reports and claims.";return;}
+
+ if(!currentUser){
+  box.innerHTML="Log in to view your reports and claims.";
+  return;
+ }
+
  const {data:items,error}=await db.from("items").select("*").eq("user_id",currentUser.id);
+
  if(error){box.textContent=error.message;return;}
- const {data:claims, error:ce}=await db.from("claims").select("*").eq("claimant_id",currentUser.id);
+
+ const {data:claims,error:ce}=await db.from("claims").select("*").eq("claimant_id",currentUser.id);
+
  if(ce){box.textContent=ce.message;return;}
- box.innerHTML="<h3>My Reports</h3>"+(items?.length?items.map(i=>`<div class="item"><b>${escapeHtml(i.title)}</b> · ${escapeHtml(i.item_type)} · ${escapeHtml(i.status)}</div>`).join(""):"<p>No reports yet.</p>")+"<br><h3>My Claims</h3>"+(claims?.length?claims.map(c=>`<div class="item">Item: ${escapeHtml(c.item_id)} · ${escapeHtml(c.status)}</div>`).join(""):"<p>No claims yet.</p>");
+
+ box.innerHTML="<h3>My Reports</h3>"+
+ (items?.length?items.map(i=>`<div class="item"><b>${escapeHtml(i.title)}</b> · ${escapeHtml(i.item_type)} · ${escapeHtml(i.status)}</div>`).join(""):"<p>No reports yet.</p>")+
+ "<br><h3>My Claims</h3>"+
+ (claims?.length?claims.map(c=>`<div class="item">Item: ${escapeHtml(c.item_id)} · ${escapeHtml(c.status)}</div>`).join(""):"<p>No claims yet.</p>");
 }
+
 db.auth.onAuthStateChange((_event,session)=>{
  currentUser=session?.user||null;
  updateButtons();
 });
+
 checkUser();
 fetchItems();
 </script>
