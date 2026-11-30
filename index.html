@@ -1,1 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FINDLY CC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f4f6fb;color:#172033}
+header{background:#172554;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{font-size:25px}
+header span{color:#93c5fd}
+nav{display:flex;gap:10px;flex-wrap:wrap}
+button{background:#2563eb;color:white;border:0;padding:11px 16px;border-radius:8px;cursor:pointer;font-weight:bold}
+button:hover{opacity:.88}
+button.secondary{background:#e2e8f0;color:#172033}
+button.danger{background:#dc2626}
+.container{max-width:1100px;margin:30px auto;padding:0 18px}
+.hero{background:linear-gradient(120deg,#1e3a8a,#2563eb);color:white;padding:35px;border-radius:16px;margin-bottom:24px}
+.hero h2{font-size:32px;margin-bottom:12px}
+.hero p{line-height:1.6;color:#dbeafe}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:22px 0}
+.card{background:white;padding:22px;border-radius:13px;box-shadow:0 3px 12px #00000008}
+.card h3{margin-bottom:10px}
+form{display:grid;gap:12px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:90px;resize:vertical}
+.section{background:white;padding:24px;border-radius:14px;margin-bottom:22px}
+.section h2{margin-bottom:18px}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
+.item{border:1px solid #e2e8f0;padding:17px;border-radius:12px}
+.item h3{margin:10px 0}
+.item p{margin:7px 0;color:#475569;line-height:1.5}
+.tag{display:inline-block;background:#dbeafe;color:#1d4ed8;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
+.tag.found{background:#dcfce7;color:#166534}
+.hidden{display:none!important}
+.small{font-size:13px;color:#64748b}
+#message{margin:15px 0;color:#1d4ed8}
+footer{text-align:center;padding:25px;color:#64748b}
+</style>
+</head>
+<body>
 
+<header>
+<h1>FINDLY <span>CC</span></h1>
+<nav>
+<button onclick="showSection('browse')">Browse Items</button>
+<button onclick="showSection('report')">Report Item</button>
+<button onclick="showSection('dashboard')">Dashboard</button>
+<button onclick="showSection('auth')" id="loginBtn">Login</button>
+<button onclick="logout()" id="logoutBtn" class="secondary hidden">Logout</button>
+</nav>
+</header>
+
+<div class="container">
+<div class="hero">
+<h2>Lost something on campus?</h2>
+<p>Findly Campus Connect helps students report, discover and reclaim lost belongings.
+Connect lost items with their rightful owners.</p>
+<br>
+<button onclick="showSection('report')">Report an Item</button>
+<button class="secondary" onclick="showSection('browse')">Explore Items</button>
+</div>
+
+<div class="cards">
+<div class="card"><h3>🔍 Find Items</h3><p>Browse belongings reported by students.</p></div>
+<div class="card"><h3>📢 Report</h3><p>Report lost or found items on campus.</p></div>
+<div class="card"><h3>🤝 Reclaim</h3><p>Submit a claim to recover your belongings.</p></div>
+</div>
+
+<div id="message"></div>
+
+<section id="auth" class="section hidden">
+<h2>Account</h2>
+<form id="authForm">
+<input id="email" type="email" placeholder="Email address" required>
+<input id="password" type="password" placeholder="Password (minimum 6 characters)" minlength="6" required>
+<input id="fullName" placeholder="Full name (for sign up)">
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button type="button" onclick="signup()">Sign Up</button>
+<button type="button" onclick="login()">Login</button>
+</div>
+</form>
+</section>
+
+<section id="report" class="section hidden">
+<h2>Report a Lost or Found Item</h2>
+<form id="reportForm">
+<input id="title" placeholder="Item name" required>
+<select id="category" required>
+<option value="">Choose category</option>
+<option>Electronics</option><option>Books</option><option>Wallet</option>
+<option>Keys</option><option>Clothing</option><option>Accessories</option>
+<option>Other</option>
+</select>
+<select id="type" required>
+<option value="">Lost or Found?</option>
+<option value="lost">Lost</option><option value="found">Found</option>
+</select>
+<textarea id="description" placeholder="Describe the item" required></textarea>
+<input id="location" placeholder="Location on campus" required>
+<label>Date:</label>
+<input id="date" type="date" required>
+<input id="photo" type="url" placeholder="Image URL (optional)">
+<button type="submit">Submit Report</button>
+</form>
+<p class="small">You must log in to submit a report.</p>
+</section>
+
+<section id="browse" class="section">
+<h2>Browse Items</h2>
+<input id="search" placeholder="Search items..." oninput="renderItems()" style="margin-bottom:15px">
+<select id="filter" onchange="renderItems()" style="margin-bottom:15px">
+<option value="all">All Items</option>
+<option value="lost">Lost</option>
+<option value="found">Found</option>
+</select>
+<div class="items" id="items"></div>
+</section>
+
+<section id="dashboard" class="section hidden">
+<h2>My Dashboard</h2>
+<div id="dashboardContent">Log in to view your reports and claims.</div>
+</section>
+
+</div>
+
+<footer>FINDLY CC · Findly Campus Connect</footer>
+
+<script>
+const SUPABASE_URL="YOUR_SUPABASE_URL";
+const SUPABASE_KEY="YOUR_SUPABASE_ANON_KEY";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let currentUser=null,allItems=[];
+
+function showMessage(t){
+ document.getElementById("message").textContent=t;
+}
+function showSection(id){
+ ["auth","report","dashboard"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+ if(id!=="browse")document.getElementById(id).classList.remove("hidden");
+ document.getElementById(id==="browse"?"items":id).scrollIntoView({behavior:"smooth"});
+ if(id==="dashboard")loadDashboard();
+}
+async function checkUser(){
+ const {data}=await db.auth.getUser();
+ currentUser=data.user;
+ updateButtons();
+}
+function updateButtons(){
+ document.getElementById("loginBtn").classList.toggle("hidden",!!currentUser);
+ document.getElementById("logoutBtn").classList.toggle("hidden",!currentUser);
+}
+async function signup(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+ const name=document.getElementById("fullName").value;
+ if(!name){showMessage("Enter your name.");return;}
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error){showMessage(error.message);return;}
+ if(data.user){
+  const {error:pe}=await db.from("profiles").insert({id:data.user.id,full_name:name,role:"user"});
+  if(pe && !pe.message.includes("duplicate"))showMessage(pe.message);
+ }
+ showMessage("Sign up submitted. Check your email if verification is enabled.");
+ await checkUser();
+}
+async function login(){
+ const email=document.getElementById("email").value;
+ const password=document.getElementById("password").value;
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error){showMessage(error.message);return;}
+ await checkUser();
+ showMessage("Logged in.");
+ showSection("browse");
+}
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ updateButtons();
+ showMessage("Logged out.");
+}
+async function fetchItems(){
+ const {data,error}=await db.from("items").select("*").order("created_at",{ascending:false});
+ if(error){showMessage(error.message);return;}
+ allItems=data||[];
+ renderItems();
+}
+function renderItems(){
+ const search=document.getElementById("search").value.toLowerCase();
+ const filter=document.getElementById("filter").value;
+ const list=allItems.filter(x=>
+ (filter==="all"||x.item_type===filter)&&
+ (x.title.toLowerCase().includes(search)||String(x.description||"").toLowerCase().includes(search)||String(x.location||"").toLowerCase().includes(search))
+ );
+ const box=document.getElementById("items");
+ if(!list.length){box.innerHTML="<p>No items found.</p>";return;}
+ box.innerHTML=list.map(x=>`
+ <div class="item">
+ <span class="tag ${x.item_type==="found"?"found":""}">${escapeHtml(x.item_type)}</span>
+ ${x.image_url?`<img src="${escapeHtml(x.image_url)}" style="width:100%;margin-top:10px;border-radius:9px;max-height:200px;object-fit:cover">`:""}
+ <h3>${escapeHtml(x.title)}</h3>
+ <p>${escapeHtml(x.description||"")}</p>
+ <p><b>Location:</b> ${escapeHtml(x.location||"Not specified")}</p>
+ <p><b>Date:</b> ${escapeHtml(x.item_date||"")}</p>
+ <p><b>Status:</b> ${escapeHtml(x.status||"active")}</p>
+ ${currentUser&&x.user_id!==currentUser.id&&x.status==="active"?`<button onclick="claimItem('${x.id}')">Claim Item</button>`:""}
+ </div>`).join("");
+}
+function escapeHtml(s){
+ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+async function claimItem(id){
+ if(!currentUser){showMessage("Log in first to claim an item.");showSection("auth");return;}
+ const message=prompt("Explain why this item belongs to you:");
+ if(message===null)return;
+ const {error}=await db.from("claims").insert({item_id:id,claimant_id:currentUser.id,message,status:"pending"});
+ showMessage(error?error.message:"Claim request submitted.");
+}
+document.getElementById("reportForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ if(!currentUser){showMessage("Log in first.");showSection("auth");return;}
+ const item={
+  user_id:currentUser.id,
+  title:document.getElementById("title").value,
+  category:document.getElementById("category").value,
+  item_type:document.getElementById("type").value,
+  description:document.getElementById("description").value,
+  location:document.getElementById("location").value,
+  item_date:document.getElementById("date").value,
+  image_url:document.getElementById("photo").value||null,
+  status:"active"
+ };
+ const {error}=await db.from("items").insert(item);
+ if(error){showMessage(error.message);return;}
+ e.target.reset();
+ showMessage("Item reported successfully.");
+ await fetchItems();
+ showSection("browse");
+});
+async function loadDashboard(){
+ const box=document.getElementById("dashboardContent");
+ if(!currentUser){box.innerHTML="Log in to view your reports and claims.";return;}
+ const {data:items,error}=await db.from("items").select("*").eq("user_id",currentUser.id);
+ if(error){box.textContent=error.message;return;}
+ const {data:claims, error:ce}=await db.from("claims").select("*").eq("claimant_id",currentUser.id);
+ if(ce){box.textContent=ce.message;return;}
+ box.innerHTML="<h3>My Reports</h3>"+(items?.length?items.map(i=>`<div class="item"><b>${escapeHtml(i.title)}</b> · ${escapeHtml(i.item_type)} · ${escapeHtml(i.status)}</div>`).join(""):"<p>No reports yet.</p>")+"<br><h3>My Claims</h3>"+(claims?.length?claims.map(c=>`<div class="item">Item: ${escapeHtml(c.item_id)} · ${escapeHtml(c.status)}</div>`).join(""):"<p>No claims yet.</p>");
+}
+db.auth.onAuthStateChange((_event,session)=>{
+ currentUser=session?.user||null;
+ updateButtons();
+});
+checkUser();
+fetchItems();
+</script>
+</body>
+</html>
