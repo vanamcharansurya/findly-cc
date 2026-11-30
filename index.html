@@ -220,7 +220,16 @@ async function claimItem(id){
 }
 document.getElementById("reportForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!currentUser){showMessage("Log in first.");showSection("auth");return;}
+
+ // FIX: Refresh the login session before checking it.
+ await checkUser();
+
+ if(!currentUser){
+  showMessage("Log in first.");
+  showSection("auth");
+  return;
+ }
+
  const item={
   user_id:currentUser.id,
   title:document.getElementById("title").value,
