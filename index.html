@@ -2,331 +2,430 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FINDLY CC</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Arial,sans-serif;background:#f4f6fb;color:#172033}
-header{background:#172554;color:white;padding:22px 7%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-header h1{font-size:25px}
-header span{color:#93c5fd}
-nav{display:flex;gap:10px;flex-wrap:wrap}
-button{background:#2563eb;color:white;border:0;padding:11px 16px;border-radius:8px;cursor:pointer;font-weight:bold}
-button:hover{opacity:.88}
-button.secondary{background:#e2e8f0;color:#172033}
-button.danger{background:#dc2626}
-.container{max-width:1100px;margin:30px auto;padding:0 18px}
-.hero{background:linear-gradient(120deg,#1e3a8a,#2563eb);color:white;padding:35px;border-radius:16px;margin-bottom:24px}
-.hero h2{font-size:32px;margin-bottom:12px}
-.hero p{line-height:1.6;color:#dbeafe}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:22px 0}
-.card{background:white;padding:22px;border-radius:13px;box-shadow:0 3px 12px #00000008}
-.card h3{margin-bottom:10px}
-form{display:grid;gap:12px}
-input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
-textarea{min-height:90px;resize:vertical}
-.section{background:white;padding:24px;border-radius:14px;margin-bottom:22px}
-.section h2{margin-bottom:18px}
-.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:15px}
-.item{border:1px solid #e2e8f0;padding:17px;border-radius:12px}
-.item h3{margin:10px 0}
-.item p{margin:7px 0;color:#475569;line-height:1.5}
-.tag{display:inline-block;background:#dbeafe;color:#1d4ed8;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
-.tag.found{background:#dcfce7;color:#166534}
-.hidden{display:none!important}
-.small{font-size:13px;color:#64748b}
-#message{margin:15px 0;color:#1d4ed8}
-footer{text-align:center;padding:25px;color:#64748b}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#f1f5f9}
+header{padding:20px;background:#111827;text-align:center}
+header h1{color:#38bdf8;margin:0}
+nav{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;padding:15px;background:#1e293b}
+button{cursor:pointer;border:0;padding:12px 18px;border-radius:8px;background:#38bdf8;color:#082f49;font-weight:bold}
+button:hover{opacity:.85}
+button.secondary{background:#334155;color:white}
+main{max-width:950px;margin:auto;padding:20px}
+section{display:none}
+section.active{display:block}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;margin:15px 0}
+input,select,textarea{width:100%;padding:12px;margin:8px 0 15px;border-radius:7px;border:1px solid #475569;background:#0f172a;color:white}
+textarea{min-height:100px}
+label{font-weight:bold}
+.item{background:#1e293b;padding:18px;border-radius:10px;margin:15px 0;border:1px solid #334155}
+.item h3{color:#38bdf8}
+.small{font-size:14px;color:#cbd5e1}
+#message{padding:15px;border-radius:8px;margin:10px 0;display:none;white-space:pre-wrap;overflow-wrap:anywhere}
+#message.ok{display:block;background:#064e3b}
+#message.err{display:block;background:#7f1d1d}
+#message.info{display:block;background:#1e3a8a}
 </style>
 </head>
 <body>
 
 <header>
-<h1>FINDLY <span>CC</span></h1>
+<h1>FINDLY CC</h1>
+<p>Findly Campus Connect | Lost & Found</p>
+</header>
+
 <nav>
 <button onclick="showSection('browse')">Browse Items</button>
 <button onclick="showSection('report')">Report Item</button>
+<button onclick="showSection('auth')">Login / Signup</button>
 <button onclick="showSection('dashboard')">Dashboard</button>
-<button onclick="showSection('auth')" id="loginBtn">Login</button>
-<button onclick="logout()" id="logoutBtn" class="secondary hidden">Logout</button>
+<button class="secondary" onclick="logout()">Logout</button>
 </nav>
-</header>
 
-<div class="container">
-<div class="hero">
-<h2>Lost something on campus?</h2>
-<p>Findly Campus Connect helps students report, discover and reclaim lost belongings.
-Connect lost items with their rightful owners.</p>
-<br>
-<button onclick="showSection('report')">Report an Item</button>
-<button class="secondary" onclick="showSection('browse')">Explore Items</button>
-</div>
-
-<div class="cards">
-<div class="card"><h3>🔍 Find Items</h3><p>Browse belongings reported by students.</p></div>
-<div class="card"><h3>📢 Report</h3><p>Report lost and found items on campus.</p></div>
-<div class="card"><h3>🤝 Reclaim</h3><p>Submit a claim to recover your belongings.</p></div>
-</div>
-
+<main>
 <div id="message"></div>
 
-<section id="auth" class="section hidden">
-<h2>Account</h2>
-<form id="authForm">
-<input id="email" type="email" placeholder="Email address" required>
-<input id="password" type="password" placeholder="Password (minimum 6 characters)" minlength="6" required>
-<input id="fullName" placeholder="Full name (for sign up)">
-<div style="display:flex;gap:10px;flex-wrap:wrap">
-<button type="button" onclick="signup()">Sign Up</button>
-<button type="button" onclick="login()">Login</button>
+<section id="browse" class="active">
+<div class="card">
+<h2>Campus Lost & Found</h2>
+<p>Search for lost and found items on campus.</p>
+<input id="search" placeholder="Search items..." oninput="fetchItems()">
+<select id="filter" onchange="fetchItems()">
+<option value="">All Items</option>
+<option value="Lost">Lost</option>
+<option value="Found">Found</option>
+</select>
+<div id="itemsList">Loading items...</div>
 </div>
-</form>
 </section>
 
-<section id="report" class="section hidden">
-<h2>Report a Lost or Found Item</h2>
+<section id="report">
+<div class="card">
+<h2>Report an Item</h2>
 <form id="reportForm">
-<input id="title" placeholder="Item name" required>
+<label>Item Title</label>
+<input id="title" required placeholder="Enter item name">
+
+<label>Category</label>
 <select id="category" required>
-<option value="">Choose category</option>
-<option>Electronics</option><option>Books</option><option>Wallet</option>
-<option>Keys</option><option>Clothing</option><option>Accessories</option>
+<option value="">Select category</option>
+<option>Electronics</option>
+<option>Books</option>
+<option>Accessories</option>
+<option>Clothing</option>
+<option>Wallet / ID</option>
 <option>Other</option>
 </select>
-<select id="type" required>
-<option value="">Lost or Found?</option>
-<option value="lost">Lost</option><option value="found">Found</option>
+
+<label>Item Type</label>
+<select id="item_type" required>
+<option value="">Select type</option>
+<option value="Lost">Lost</option>
+<option value="Found">Found</option>
 </select>
-<textarea id="description" placeholder="Describe the item" required></textarea>
-<input id="location" placeholder="Location on campus" required>
-<label>Date:</label>
-<input id="date" type="date" required>
-<input id="photo" type="url" placeholder="Image URL (optional)">
-<button type="submit">Submit Report</button>
+
+<label>Description</label>
+<textarea id="description" required placeholder="Describe the item"></textarea>
+
+<label>Location</label>
+<input id="location" required placeholder="Where was it lost or found?">
+
+<label>Date</label>
+<input id="item_date" type="date" required>
+
+<label>Image URL (optional)</label>
+<input id="image_url" type="url" placeholder="Paste image URL">
+
+<button type="submit" id="submitReport">Submit Report</button>
 </form>
-<p class="small">You must log in to submit a report.</p>
-</section>
-
-<section id="browse" class="section">
-<h2>Browse Items</h2>
-<input id="search" placeholder="Search items..." oninput="renderItems()" style="margin-bottom:15px">
-<select id="filter" onchange="renderItems()" style="margin-bottom:15px">
-<option value="all">All Items</option>
-<option value="lost">Lost</option>
-<option value="found">Found</option>
-</select>
-<div class="items" id="items"></div>
-</section>
-
-<section id="dashboard" class="section hidden">
-<h2>My Dashboard</h2>
-<div id="dashboardContent">Log in to view your reports and claims.</div>
-</section>
-
 </div>
+</section>
 
-<footer>FINDLY CC · Findly Campus Connect</footer>
+<section id="auth">
+<div class="card">
+<h2>Login</h2>
+<form id="loginForm">
+<label>Email</label>
+<input id="email" type="email" required>
+<label>Password</label>
+<input id="password" type="password" required>
+<button type="submit">Login</button>
+</form>
+<hr>
+<h2>Signup</h2>
+<form id="signupForm">
+<label>Full Name</label>
+<input id="signupName" required>
+<label>Email</label>
+<input id="signupEmail" type="email" required>
+<label>Password</label>
+<input id="signupPassword" type="password" minlength="6" required>
+<button type="submit">Create Account</button>
+</form>
+</div>
+</section>
+
+<section id="dashboard">
+<div class="card">
+<h2>My Dashboard</h2>
+<div id="dashboardContent">Log in to view your dashboard.</div>
+</div>
+</section>
+</main>
 
 <script>
 const SUPABASE_URL="https://yziqmuewddyusygxtvrf.supabase.co";
-const SUPABASE_KEY="sb_publishable_z3kJ-STF4qKvK0N5ow3EIw_CtE12w7R";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const SUPABASE_KEY="PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-let currentUser=null,allItems=[];
+let currentUser=null;
 
-function showMessage(t){
- document.getElementById("message").textContent=t;
+function showMessage(text,type="info"){
+ const box=document.getElementById("message");
+ box.textContent=text;
+ box.className=type;
+ box.style.display="block";
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 
-async function showSection(id){
- await checkUser();
- ["auth","report","dashboard"].forEach(x=>document.getElementById(x).classList.add("hidden"));
- if(id!=="browse")document.getElementById(id).classList.remove("hidden");
- document.getElementById(id==="browse"?"items":id).scrollIntoView({behavior:"smooth"});
- if(id==="dashboard")await loadDashboard();
+function hideMessage(){
+ const box=document.getElementById("message");
+ box.style.display="none";
 }
 
 async function checkUser(){
  const {data,error}=await db.auth.getSession();
- if(error){
-  currentUser=null;
- }else{
-  currentUser=data.session?.user||null;
- }
- updateButtons();
+ currentUser=data?.session?.user||null;
  return currentUser;
 }
 
-function updateButtons(){
- document.getElementById("loginBtn").classList.toggle("hidden",!!currentUser);
- document.getElementById("logoutBtn").classList.toggle("hidden",!currentUser);
-}
+async function showSection(name){
+ hideMessage();
+ document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(name).classList.add("active");
 
-async function signup(){
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
- const name=document.getElementById("fullName").value;
-
- if(!name){showMessage("Enter your name.");return;}
-
- const {data,error}=await db.auth.signUp({email,password});
-
- if(error){showMessage(error.message);return;}
-
- if(data.user){
-  const {error:pe}=await db.from("profiles").insert({
-   id:data.user.id,full_name:name,role:"user"
-  });
-  if(pe && !pe.message.includes("duplicate"))
-   showMessage(pe.message);
- }
-
- showMessage("Sign up submitted. Check your email if verification is enabled.");
- await checkUser();
-}
-
-async function login(){
- const email=document.getElementById("email").value;
- const password=document.getElementById("password").value;
-
- const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){showMessage(error.message);return;}
-
- currentUser=data.user;
- updateButtons();
- showMessage("Logged in.");
- await showSection("browse");
-}
-
-async function logout(){
- await db.auth.signOut();
- currentUser=null;
- updateButtons();
- showMessage("Logged out.");
+ if(name==="browse") await fetchItems();
+ if(name==="dashboard") await loadDashboard();
 }
 
 async function fetchItems(){
- const {data,error}=await db.from("items").select("*").order("created_at",{ascending:false});
- if(error){showMessage(error.message);return;}
- allItems=data||[];
- renderItems();
-}
+ const list=document.getElementById("itemsList");
+ list.innerHTML="Loading...";
 
-function renderItems(){
- const search=document.getElementById("search").value.toLowerCase();
- const filter=document.getElementById("filter").value;
+ let query=db.from("items").select("*").order("created_at",{ascending:false});
 
- const list=allItems.filter(x=>
- (filter==="all"||x.item_type===filter)&&
- (x.title.toLowerCase().includes(search)||
- String(x.description||"").toLowerCase().includes(search)||
- String(x.location||"").toLowerCase().includes(search))
- );
+ const filter=document.getElementById("filter")?.value;
+ if(filter)query=query.eq("item_type",filter);
 
- const box=document.getElementById("items");
- if(!list.length){box.innerHTML="<p>No items found.</p>";return;}
+ const {data,error}=await query;
 
- box.innerHTML=list.map(x=>`
- <div class="item">
- <span class="tag ${x.item_type==="found"?"found":""}">${escapeHtml(x.item_type)}</span>
- ${x.image_url?`<img src="${escapeHtml(x.image_url)}" style="width:100%;margin-top:10px;border-radius:9px;max-height:200px;object-fit:cover">`:""}
- <h3>${escapeHtml(x.title)}</h3>
- <p>${escapeHtml(x.description||"")}</p>
- <p><b>Location:</b> ${escapeHtml(x.location||"Not specified")}</p>
- <p><b>Date:</b> ${escapeHtml(x.item_date||"")}</p>
- <p><b>Status:</b> ${escapeHtml(x.status||"active")}</p>
- ${currentUser&&x.user_id!==currentUser.id&&x.status==="active"?`<button onclick="claimItem('${x.id}')">Claim Item</button>`:""}
- </div>`).join("");
-}
-
-function escapeHtml(s){
- return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-
-async function claimItem(id){
- await checkUser();
-
- if(!currentUser){
-  showMessage("Log in first to claim an item.");
-  await showSection("auth");
+ if(error){
+  list.innerHTML="Unable to load items.";
+  showMessage(error.message,"err");
   return;
  }
 
- const message=prompt("Explain why this item belongs to you:");
- if(message===null)return;
+ const search=(document.getElementById("search")?.value||"").toLowerCase();
 
- const {error}=await db.from("claims").insert({
-  item_id:id,claimant_id:currentUser.id,message,status:"pending"
- });
+ const filtered=(data||[]).filter(item=>
+  [item.title,item.description,item.category,item.location]
+  .join(" ").toLowerCase().includes(search)
+ );
 
- showMessage(error?error.message:"Claim request submitted.");
+ if(!filtered.length){
+  list.innerHTML="<p>No items found.</p>";
+  return;
+ }
+
+ list.innerHTML=filtered.map(item=>`
+ <div class="item">
+ <h3>${escapeHTML(item.title)}</h3>
+ <p><b>${escapeHTML(item.item_type||"")}</b> | ${escapeHTML(item.category||"")}</p>
+ <p>${escapeHTML(item.description||"")}</p>
+ <p>Location: ${escapeHTML(item.location||"")}</p>
+ <p>Date: ${escapeHTML(item.item_date||"")}</p>
+ ${item.image_url?`<p><a href="${escapeHTML(item.image_url)}" target="_blank" rel="noopener">View image</a></p>`:""}
+ <p>Status: ${escapeHTML(item.status||"active")}</p>
+ ${currentUser&&item.user_id!==currentUser.id&&item.status==="active"
+ ?`<button onclick="claimItem('${item.id}')">Claim Item</button>`:""}
+ </div>
+ `).join("");
+}
+
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"\'":"&#39;"
+ }[c]));
 }
 
 document.getElementById("reportForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
+ showMessage("Submit button clicked. Checking login...","info");
+
+ try{
+  await checkUser();
+
+  if(!currentUser){
+   showMessage("You are not logged in. Please login first.","err");
+   await showSection("auth");
+   return;
+  }
+
+  const item={
+   user_id:currentUser.id,
+   title:document.getElementById("title").value.trim(),
+   category:document.getElementById("category").value,
+   item_type:document.getElementById("item_type").value,
+   description:document.getElementById("description").value.trim(),
+   location:document.getElementById("location").value.trim(),
+   item_date:document.getElementById("item_date").value,
+   image_url:document.getElementById("image_url").value.trim()||null,
+   status:"active"
+  };
+
+  showMessage("Submitting item to database...","info");
+
+  const {data,error}=await db.from("items").insert(item).select();
+
+  if(error){
+   showMessage("DATABASE ERROR:\n"+error.message,"err");
+   return;
+  }
+
+  e.target.reset();
+  showMessage("Item reported successfully!","ok");
+  await fetchItems();
+  await showSection("browse");
+  showMessage("Item reported successfully!","ok");
+
+ }catch(err){
+  showMessage("ERROR:\n"+(err.message||err),"err");
+ }
+});
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  showMessage(error.message,"err");
+  return;
+ }
+
+ currentUser=data.user;
+ showMessage("Logged in successfully!","ok");
+ await showSection("browse");
+});
+
+document.getElementById("signupForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const name=document.getElementById("signupName").value.trim();
+ const email=document.getElementById("signupEmail").value.trim();
+ const password=document.getElementById("signupPassword").value;
+
+ const {data,error}=await db.auth.signUp({
+  email,password,
+  options:{data:{full_name:name}}
+ });
+
+ if(error){
+  showMessage(error.message,"err");
+  return;
+ }
+
+ if(data.user&&!data.session){
+  showMessage("Account created. Please verify your email before logging in.","ok");
+  return;
+ }
+
+ if(data.user){
+  await db.from("profiles").upsert({
+   id:data.user.id,
+   full_name:name
+  });
+
+  currentUser=data.user;
+  showMessage("Account created and logged in!","ok");
+  await showSection("browse");
+ }
+});
+
+async function logout(){
+ const {error}=await db.auth.signOut();
+ currentUser=null;
+ if(error){
+  showMessage(error.message,"err");
+  return;
+ }
+ showMessage("Logged out.","ok");
+ await showSection("browse");
+}
+
+async function claimItem(itemId){
  await checkUser();
 
  if(!currentUser){
-  showMessage("Log in first.");
+  showMessage("Please login before claiming an item.","err");
   await showSection("auth");
   return;
  }
 
- const item={
-  user_id:currentUser.id,
-  title:document.getElementById("title").value,
-  category:document.getElementById("category").value,
-  item_type:document.getElementById("type").value,
-  description:document.getElementById("description").value,
-  location:document.getElementById("location").value,
-  item_date:document.getElementById("date").value,
-  image_url:document.getElementById("photo").value||null,
-  status:"active"
- };
+ const message=prompt("Why do you think this item belongs to you?");
 
- const {error}=await db.from("items").insert(item);
+ if(message===null)return;
 
- if(error){showMessage(error.message);return;}
-
- e.target.reset();
- showMessage("Item reported successfully.");
- await fetchItems();
- await showSection("browse");
-});
-
-async function loadDashboard(){
- await checkUser();
- const box=document.getElementById("dashboardContent");
-
- if(!currentUser){
-  box.innerHTML="Log in to view your reports and claims.";
+ if(!message.trim()){
+  showMessage("Please enter a claim message.","err");
   return;
  }
 
- const {data:items,error}=await db.from("items").select("*").eq("user_id",currentUser.id);
+ const {error}=await db.from("claims").insert({
+  item_id:itemId,
+  claimant_id:currentUser.id,
+  message:message.trim(),
+  status:"pending"
+ });
 
- if(error){box.textContent=error.message;return;}
+ if(error){
+  showMessage("CLAIM ERROR: "+error.message,"err");
+  return;
+ }
 
- const {data:claims,error:ce}=await db.from("claims").select("*").eq("claimant_id",currentUser.id);
+ showMessage("Claim submitted successfully!","ok");
+}
 
- if(ce){box.textContent=ce.message;return;}
+async function loadDashboard(){
+ const container=document.getElementById("dashboardContent");
+ await checkUser();
 
- box.innerHTML="<h3>My Reports</h3>"+
- (items?.length?items.map(i=>`<div class="item"><b>${escapeHtml(i.title)}</b> · ${escapeHtml(i.item_type)} · ${escapeHtml(i.status)}</div>`).join(""):"<p>No reports yet.</p>")+
- "<br><h3>My Claims</h3>"+
- (claims?.length?claims.map(c=>`<div class="item">Item: ${escapeHtml(c.item_id)} · ${escapeHtml(c.status)}</div>`).join(""):"<p>No claims yet.</p>");
+ if(!currentUser){
+  container.innerHTML="Please login to view your dashboard.";
+  return;
+ }
+
+ container.innerHTML="Loading dashboard...";
+
+ const {data:items,error:itemsError}=await db.from("items")
+  .select("*").eq("user_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ const {data:claims,error:claimsError}=await db.from("claims")
+  .select("*").eq("claimant_id",currentUser.id)
+  .order("created_at",{ascending:false});
+
+ if(itemsError||claimsError){
+  container.innerHTML="Error loading dashboard.";
+  showMessage((itemsError||claimsError).message,"err");
+  return;
+ }
+
+ container.innerHTML=`
+ <h3>My Reports (${items?.length||0})</h3>
+ ${(items||[]).map(i=>`
+ <div class="item">
+ <h3>${escapeHTML(i.title)}</h3>
+ <p>${escapeHTML(i.item_type)} | ${escapeHTML(i.status)}</p>
+ <button class="secondary" onclick="deleteItem('${i.id}')">Delete Report</button>
+ </div>`).join("")||"<p>No reports yet.</p>"}
+ <h3>My Claims (${claims?.length||0})</h3>
+ ${(claims||[]).map(c=>`
+ <div class="item">
+ <p>Claim for item: ${escapeHTML(c.item_id)}</p>
+ <p>Status: ${escapeHTML(c.status)}</p>
+ <p>${escapeHTML(c.message)}</p>
+ </div>`).join("")||"<p>No claims yet.</p>"}
+ `;
+}
+
+async function deleteItem(id){
+ if(!confirm("Delete this report?"))return;
+
+ const {error}=await db.from("items").delete().eq("id",id).eq("user_id",currentUser.id);
+
+ if(error){
+  showMessage(error.message,"err");
+  return;
+ }
+
+ showMessage("Report deleted.","ok");
+ await loadDashboard();
+ await fetchItems();
 }
 
 db.auth.onAuthStateChange((_event,session)=>{
  currentUser=session?.user||null;
- updateButtons();
 });
 
-checkUser();
-fetchItems();
+checkUser().then(()=>fetchItems());
 </script>
 </body>
 </html>
